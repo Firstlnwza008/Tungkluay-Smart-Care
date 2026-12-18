@@ -1,11 +1,400 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="th">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=, initial-scale=1.0">
-    <title>Document</title>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Tungkluay Care - ระบบแจ้งเรื่องร้องทุกข์บ้านทุ่งกล้วย</title>
+  <!-- โหลด Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- โหลด Vue 3 -->
+  <script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
 </head>
-<body>
-    
+<body class="bg-slate-50 text-slate-800 font-sans">
+  <div id="app" class="min-h-screen">
+    <!-- Top Navbar -->
+    <header class="bg-green-700 text-white shadow-md sticky top-0 z-10">
+      <div class="max-w-4xl mx-auto px-4 py-4 flex items-center justify-between">
+        <div>
+          <h1 class="text-xl font-bold tracking-tight">Tungkluay Care</h1>
+          <p class="text-xs text-green-100">ระบบแจ้งเรื่องร้องทุกข์และพัฒนาชุมชน บ้านทุ่งกล้วย</p>
+        </div>
+        <div class="text-right text-sm hidden sm:block">
+          <p class="font-medium">สวัสดี, คุณสมชาย ใจดี</p>
+          <p class="text-xs text-green-200">หมู่ที่ 4 บ้านทุ่งกล้วย</p>
+        </div>
+      </div>
+    </header>
+
+    <!-- Main Container -->
+    <main class="max-w-4xl mx-auto px-4 py-6">
+      <!-- Navigation Tabs -->
+      <div class="grid grid-cols-2 gap-2 bg-white p-1.5 rounded-xl shadow-sm border border-slate-200 mb-6">
+        <button
+          @click="activeTab = 'form'"
+          :class="[
+            'py-2.5 px-4 rounded-lg text-sm font-semibold transition-all duration-200 flex items-center justify-center gap-2',
+            activeTab === 'form'
+              ? 'bg-green-600 text-white shadow-sm'
+              : 'text-slate-600 hover:bg-slate-100'
+          ]"
+        >
+          <span>📝</span> แจ้งเรื่องร้องทุกข์
+        </button>
+        <button
+          @click="activeTab = 'tracking'"
+          :class="[
+            'py-2.5 px-4 rounded-lg text-sm font-semibold transition-all duration-200 flex items-center justify-center gap-2',
+            activeTab === 'tracking'
+              ? 'bg-green-600 text-white shadow-sm'
+              : 'text-slate-600 hover:bg-slate-100'
+          ]"
+        >
+          <span>🔍</span> ติดตามสถานะ ({{ reports.length }})
+        </button>
+      </div>
+
+      <!-- Success Alert Banner -->
+      <div
+        v-if="showSuccessAlert"
+        class="mb-6 bg-green-50 border border-green-300 text-green-800 px-4 py-3 rounded-xl flex items-center justify-between shadow-sm"
+      >
+        <div class="flex items-center gap-2 text-sm font-medium">
+          <span>✅</span>
+          <span>ส่งเรื่องร้องทุกข์เรียบร้อยแล้ว สามารถตรวจสอบความคืบหน้าได้ที่แท็บติดตามสถานะ</span>
+        </div>
+        <button @click="showSuccessAlert = false" class="text-green-600 hover:text-green-900 font-bold">✕</button>
+      </div>
+
+      <!-- TAB 1: Report Grievance Form -->
+      <section v-if="activeTab === 'form'" class="bg-white rounded-2xl shadow-sm border border-slate-200 p-6">
+        <div class="border-b border-slate-100 pb-4 mb-6">
+          <h2 class="text-lg font-bold text-slate-900">แบบฟอร์มแจ้งปัญหา / เรื่องราวร้องทุกข์</h2>
+          <p class="text-sm text-slate-500 mt-1">กรุณากรอกข้อมูลให้ครบถ้วนเพื่อให้ผู้นำชุมชนเข้าตรวจสอบและแก้ไขได้อย่างรวดเร็ว</p>
+        </div>
+
+        <form @submit.prevent="submitReport" class="space-y-5">
+          <div>
+            <label class="block text-sm font-semibold text-slate-700 mb-1.5">
+              หมวดหมู่ปัญหา <span class="text-red-500">*</span>
+            </label>
+            <select
+              v-model="form.category"
+              required
+              class="w-full rounded-xl border border-slate-300 px-4 py-2.5 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-green-500"
+            >
+              <option value="" disabled>-- เลือกหมวดหมู่ปัญหา --</option>
+              <option value="ถนนและไฟฟ้าส่องสว่าง">ถนนชำรุด / ไฟฟ้าส่องสว่าง</option>
+              <option value="น้ำประปาและสิ่งแวดล้อม">น้ำประปา / ท่อระบายน้ำ / ขยะมูลฝอย</option>
+              <option value="ความปลอดภัยและจราจร">ความปลอดภัย / เสียงดังรบกวน / จราจร</option>
+              <option value="สวัสดิการและสาธารณสุข">สวัสดิการชุมชน / ผู้ป่วยติดเตียง / สาธารณสุข</option>
+              <option value="อื่นๆ">เรื่องร้องเรียนอื่นๆ</option>
+            </select>
+          </div>
+
+          <div>
+            <label class="block text-sm font-semibold text-slate-700 mb-1.5">
+              หัวข้อเรื่องร้องทุกข์ <span class="text-red-500">*</span>
+            </label>
+            <input
+              v-model="form.title"
+              type="text"
+              required
+              placeholder="เช่น ไฟกิ่งทางเข้าซอย 3 ดับติดต่อกันหลายวัน"
+              class="w-full rounded-xl border border-slate-300 px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-green-500"
+            />
+          </div>
+
+          <div>
+            <label class="block text-sm font-semibold text-slate-700 mb-1.5">
+              สถานที่ / จุดเกิดเหตุในหมู่บ้าน <span class="text-red-500">*</span>
+            </label>
+            <input
+              v-model="form.location"
+              type="text"
+              required
+              placeholder="เช่น บริเวณหน้าศาลาอเนกประสงค์ หรือ ซอย 3 บ้านทุ่งกล้วย"
+              class="w-full rounded-xl border border-slate-300 px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-green-500"
+            />
+          </div>
+
+          <div>
+            <label class="block text-sm font-semibold text-slate-700 mb-1.5">
+              รายละเอียดเพิ่มเติม <span class="text-red-500">*</span>
+            </label>
+            <textarea
+              v-model="form.description"
+              rows="4"
+              required
+              placeholder="อธิบายลักษณะปัญหา ช่วงเวลาที่พบ หรือผลกระทบที่เกิดขึ้น..."
+              class="w-full rounded-xl border border-slate-300 px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-green-500"
+            ></textarea>
+          </div>
+
+          <div>
+            <label class="block text-sm font-semibold text-slate-700 mb-1.5">
+              แนบรูปภาพประกอบ (ถ้ามี)
+            </label>
+            <div class="border-2 border-dashed border-slate-300 rounded-xl p-4 text-center hover:border-green-500 transition-colors bg-slate-50">
+              <input
+                type="file"
+                accept="image/*"
+                @change="handleImageUpload"
+                class="hidden"
+                id="imageUpload"
+              />
+              <label for="imageUpload" class="cursor-pointer flex flex-col items-center">
+                <span class="text-2xl mb-1">📷</span>
+                <span class="text-sm font-medium text-green-700">คลิกเพื่อเลือกรูปภาพ</span>
+                <span class="text-xs text-slate-400 mt-0.5">รองรับไฟล์ JPG, PNG ขนาดไม่เกิน 5MB</span>
+              </label>
+
+              <div v-if="form.imagePreview" class="mt-4 relative inline-block">
+                <img :src="form.imagePreview" alt="ตัวอย่างรูปภาพ" class="h-36 w-auto rounded-lg object-cover border border-slate-200 shadow-sm" />
+                <button
+                  type="button"
+                  @click="removeImage"
+                  class="absolute -top-2 -right-2 bg-red-500 text-white rounded-full w-6 h-6 text-xs flex items-center justify-center shadow hover:bg-red-600"
+                >
+                  ✕
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <div class="pt-2 flex flex-col sm:flex-row gap-3 justify-end">
+            <button
+              type="button"
+              @click="resetForm"
+              class="px-5 py-2.5 rounded-xl border border-slate-300 text-slate-600 text-sm font-semibold hover:bg-slate-100 transition-colors"
+            >
+              ล้างข้อมูล
+            </button>
+            <button
+              type="submit"
+              :disabled="isSubmitting"
+              class="px-6 py-2.5 rounded-xl bg-green-600 text-white text-sm font-semibold hover:bg-green-700 shadow-sm transition-colors disabled:opacity-50"
+            >
+              {{ isSubmitting ? 'กำลังส่งข้อมูล...' : 'ส่งเรื่องร้องทุกข์' }}
+            </button>
+          </div>
+        </form>
+      </section>
+
+      <!-- TAB 2: Tracking & My Reports -->
+      <section v-else class="space-y-4">
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+          <div>
+            <h2 class="text-base font-bold text-slate-900">รายการเรื่องร้องทุกข์ของฉัน</h2>
+            <p class="text-xs text-slate-500">ตรวจสอบสถานะและบันทึกการดำเนินการจากผู้ดูแลชุมชน</p>
+          </div>
+
+          <div class="flex flex-wrap gap-1.5">
+            <button
+              v-for="status in statusFilters"
+              :key="status.value"
+              @click="selectedFilter = status.value"
+              :class="[
+                'px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors',
+                selectedFilter === status.value
+                  ? 'bg-green-600 text-white'
+                  : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+              ]"
+            >
+              {{ status.label }}
+            </button>
+          </div>
+        </div>
+
+        <div v-if="filteredReports.length === 0" class="bg-white rounded-2xl border border-slate-200 p-10 text-center text-slate-400">
+          <p class="text-sm">ไม่พบรายการเรื่องร้องทุกข์ในหมวดสถานะนี้</p>
+        </div>
+
+        <article
+          v-for="item in filteredReports"
+          :key="item.id"
+          class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 transition-hover hover:border-green-300"
+        >
+          <div class="flex flex-wrap items-start justify-between gap-2 mb-3">
+            <div>
+              <span class="text-xs font-semibold text-green-700 bg-green-50 px-2.5 py-1 rounded-md border border-green-200">
+                {{ item.category }}
+              </span>
+              <span class="text-xs text-slate-400 ml-2">#TK-{{ item.id }}</span>
+            </div>
+
+            <span :class="['px-3 py-1 rounded-full text-xs font-bold', statusBadgeClass(item.status)]">
+              {{ statusLabel(item.status) }}
+            </span>
+          </div>
+
+          <h3 class="text-base font-bold text-slate-900 mb-1">{{ item.title }}</h3>
+          <p class="text-xs text-slate-500 mb-2">📍 {{ item.location }} • แจ้งเมื่อ {{ item.createdAt }}</p>
+          <p class="text-sm text-slate-600 leading-relaxed mb-4">{{ item.description }}</p>
+
+          <div class="bg-slate-50 rounded-xl p-3.5 border border-slate-100">
+            <div class="flex items-center justify-between text-xs font-semibold mb-2">
+              <span :class="item.status !== '' ? 'text-green-700' : 'text-slate-400'">1. ส่งเรื่องแล้ว</span>
+              <span :class="['in_progress', 'resolved'].includes(item.status) ? 'text-green-700' : 'text-slate-400'">2. กำลังดำเนินการ</span>
+              <span :class="item.status === 'resolved' ? 'text-green-700' : 'text-slate-400'">3. แก้ไขเรียบร้อย</span>
+            </div>
+            <div class="w-full bg-slate-200 h-2 rounded-full overflow-hidden">
+              <div
+                class="bg-green-600 h-full transition-all duration-300"
+                :style="{ width: progressWidth(item.status) }"
+              ></div>
+            </div>
+
+            <div v-if="item.adminReply" class="mt-3 pt-2.5 border-t border-slate-200 text-xs text-slate-700">
+              <span class="font-bold text-green-800">ตอบกลับจากผู้ดูแลระบบ:</span> {{ item.adminReply }}
+            </div>
+          </div>
+        </article>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    const { createApp, ref, computed } = Vue;
+
+    createApp({
+      setup() {
+        const activeTab = ref('form');
+        const showSuccessAlert = ref(false);
+        const isSubmitting = ref(false);
+        const selectedFilter = ref('all');
+
+        const form = ref({
+          category: '',
+          title: '',
+          location: '',
+          description: '',
+          imageFile: null,
+          imagePreview: null,
+        });
+
+        const statusFilters = [
+          { label: 'ทั้งหมด', value: 'all' },
+          { label: 'ส่งเรื่องแล้ว', value: 'pending' },
+          { label: 'กำลังดำเนินการ', value: 'in_progress' },
+          { label: 'แก้ไขเรียบร้อย', value: 'resolved' },
+        ];
+
+        const reports = ref([
+          {
+            id: '256901',
+            category: 'ถนนและไฟฟ้าส่องสว่าง',
+            title: 'ไฟกิ่งส่องสว่างหน้าซอย 2 ดับ 2 ดวง',
+            location: 'ซอย 2 บ้านทุ่งกล้วย',
+            description: 'ช่วงกลางคืนมืดมาก เกรงว่าจะเกิดอุบัติเหตุรถเฉี่ยวชนบริเวณทางโค้ง',
+            status: 'in_progress',
+            createdAt: '25 พ.ย. 2569',
+            adminReply: 'ผู้ใหญ่บ้านรับเรื่องแล้ว ประสานช่างไฟเข้าตรวจสอบช่วงบ่ายพรุ่งนี้ครับ',
+          },
+          {
+            id: '256898',
+            category: 'น้ำประปาและสิ่งแวดล้อม',
+            title: 'ท่อประปาหมู่บ้านรั่วซึมบริเวณหน้าวัด',
+            location: 'ริมถนนเมน หน้าวัดทุ่งกล้วย',
+            description: 'มีน้ำไหลนองบนพื้นถนนตลอดทั้งวัน ทำให้น้ำประปาปลายสายไหลอ่อน',
+            status: 'resolved',
+            createdAt: '18 พ.ย. 2569',
+            adminReply: 'ทีมช่างดำเนินการซ่อมแซมท่อประปาและกลบผิวทางเรียบร้อยแล้ว',
+          },
+        ]);
+
+        const filteredReports = computed(() => {
+          if (selectedFilter.value === 'all') return reports.value;
+          return reports.value.filter((r) => r.status === selectedFilter.value);
+        });
+
+        const handleImageUpload = (event) => {
+          const file = event.target.files[0];
+          if (!file) return;
+          form.value.imageFile = file;
+          form.value.imagePreview = URL.createObjectURL(file);
+        };
+
+        const removeImage = () => {
+          form.value.imageFile = null;
+          form.value.imagePreview = null;
+        };
+
+        const resetForm = () => {
+          form.value = {
+            category: '',
+            title: '',
+            location: '',
+            description: '',
+            imageFile: null,
+            imagePreview: null,
+          };
+        };
+
+        const submitReport = () => {
+          isSubmitting.value = true;
+          const newId = String(Math.floor(256902 + Math.random() * 90));
+          reports.value.unshift({
+            id: newId,
+            category: form.value.category,
+            title: form.value.title,
+            location: form.value.location,
+            description: form.value.description,
+            status: 'pending',
+            createdAt: 'วันนี้',
+            adminReply: '',
+          });
+          resetForm();
+          showSuccessAlert.value = true;
+          activeTab.value = 'tracking';
+          isSubmitting.value = false;
+        };
+
+        const statusLabel = (status) => {
+          const map = {
+            pending: 'ส่งเรื่องแล้ว',
+            in_progress: 'กำลังดำเนินการ',
+            resolved: 'แก้ไขเรียบร้อย',
+          };
+          return map[status] || status;
+        };
+
+        const statusBadgeClass = (status) => {
+          const map = {
+            pending: 'bg-amber-100 text-amber-800 border border-amber-200',
+            in_progress: 'bg-sky-100 text-sky-800 border border-sky-200',
+            resolved: 'bg-green-100 text-green-800 border border-green-200',
+          };
+          return map[status] || 'bg-slate-100 text-slate-700';
+        };
+
+        const progressWidth = (status) => {
+          const map = {
+            pending: '33%',
+            in_progress: '68%',
+            resolved: '100%',
+          };
+          return map[status] || '0%';
+        };
+
+        return {
+          activeTab,
+          showSuccessAlert,
+          isSubmitting,
+          selectedFilter,
+          form,
+          statusFilters,
+          reports,
+          filteredReports,
+          handleImageUpload,
+          removeImage,
+          resetForm,
+          submitReport,
+          statusLabel,
+          statusBadgeClass,
+          progressWidth,
+        };
+      },
+    }).mount('#app');
+  </script>
 </body>
 </html>
